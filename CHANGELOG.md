@@ -11,6 +11,12 @@ Notable changes per release. Dates are release dates.
   that far.
 - The page is served with a Content-Security-Policy: scripts only from Shelldeck
   itself, no plugins, no framing.
+- Importing a shared bundle no longer brings in anything that runs: pre- and
+  post-connect commands (which ran on your laptop at first connect), the command
+  typed after login, the macro run on connect, and reverse tunnels. Each one left
+  out is named in the import preview.
+- The import preview escapes a connection's auth type, and import accepts only
+  `key` or `password`.
 
 ## v0.2.0 — 2026-11-15
 

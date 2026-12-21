@@ -609,7 +609,7 @@ function renderPreview(p) {
     <div class="irow ${c.dupe ? "idupe" : ""}">
       <span>${esc(c.name)}${c.dupe ? " (already present)" : ""}
         <span class="imeta">${esc(c.group)}${c.via ? " · via " + esc(c.via) : ""}</span></span>
-      <span class="imeta">${esc(c.target)} · ${c.auth}</span>
+      <span class="imeta">${esc(c.target)} · ${esc(c.auth)}</span>
     </div>`).join("");
   const w = [...(p.warnings || [])];
   if (p.key_files_unreadable?.length)
