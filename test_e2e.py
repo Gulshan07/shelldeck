@@ -46,7 +46,7 @@ def main():
     start_fake_sshd()
     auth = {"Authorization": "Bearer " + server.TOKEN}
 
-    with TestClient(server.app) as c:
+    with TestClient(server.app, base_url="http://127.0.0.1") as c:
         assert c.get("/api/vault").status_code == 401, "no token must be rejected"
 
         r = c.post("/api/vault/unlock", json={"password": "master-password-1"}, headers=auth)
@@ -61,7 +61,7 @@ def main():
         assert PW.encode() not in store.CONFIG.read_bytes(), "password leaked into plain config!"
         print("ok  password absent from config.json")
 
-        with c.websocket_connect("/ws/ssh") as ws:
+        with c.websocket_connect("ws://127.0.0.1/ws/ssh") as ws:
             ws.send_json({"token": server.TOKEN, "id": cid, "cols": 80, "rows": 24})
 
             msg = ws.receive_json()
@@ -83,7 +83,7 @@ def main():
         print("ok  host key persisted to known_hosts")
 
         # second connect must NOT prompt again
-        with c.websocket_connect("/ws/ssh") as ws:
+        with c.websocket_connect("ws://127.0.0.1/ws/ssh") as ws:
             ws.send_json({"token": server.TOKEN, "id": cid, "cols": 80, "rows": 24})
             assert ws.receive_json()["type"] == "ready", "should trust the pinned key now"
         print("ok  trusted host reconnects without prompting")
@@ -94,7 +94,7 @@ def main():
             "user": "gulshan", "auth": "password", "password": PW, "jump": cid})
         jid = r.json()["id"]
 
-        with c.websocket_connect("/ws/ssh") as ws:
+        with c.websocket_connect("ws://127.0.0.1/ws/ssh") as ws:
             ws.send_json({"token": server.TOKEN, "id": jid, "cols": 80, "rows": 24})
             assert ws.receive_json()["type"] == "ready", "jump-host connect failed"
             ws.send_bytes(b"through the hop\n")
@@ -108,7 +108,7 @@ def main():
         c.post("/api/connections", headers=auth, json={
             "id": cid, "name": "test", "group": "lab", "host": "127.0.0.1", "port": PORT,
             "user": "gulshan", "auth": "password", "password": PW, "jump": jid})
-        with c.websocket_connect("/ws/ssh") as ws:
+        with c.websocket_connect("ws://127.0.0.1/ws/ssh") as ws:
             ws.send_json({"token": server.TOKEN, "id": jid, "cols": 80, "rows": 24})
             msg = ws.receive_json()
             assert msg["type"] == "error" and "loop" in msg["message"], msg

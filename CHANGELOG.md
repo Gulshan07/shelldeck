@@ -2,6 +2,16 @@
 
 Notable changes per release. Dates are release dates.
 
+## Unreleased
+
+**Security**
+- The local server now answers only to `127.0.0.1` and `localhost` in the Host
+  header. A website that re-points its own name at your machine (DNS rebinding)
+  used to pass the Origin check; it still needed the token, but no longer gets
+  that far.
+- The page is served with a Content-Security-Policy: scripts only from Shelldeck
+  itself, no plugins, no framing.
+
 ## v0.2.0 — 2026-11-15
 
 **VPN**

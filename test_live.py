@@ -136,6 +136,29 @@ async def main():
     except (websockets.exceptions.ConnectionClosed, websockets.exceptions.InvalidStatus):
         print("ok  cross-origin WebSocket refused")
 
+    # DNS rebinding: evil.example resolves to 127.0.0.1, so Origin and Host agree.
+    # Only the Host allowlist stops it.
+    evil = {"Host": f"evil.example:{port}", "Origin": f"http://evil.example:{port}"}
+    try:
+        async with websockets.connect(f"ws://evil.example:{port}/ws/ssh", host="127.0.0.1", port=port,
+                                      additional_headers={"Origin": evil["Origin"]}) as ws:
+            await ws.send(json.dumps({"token": server.TOKEN, "id": cid}))
+            await asyncio.wait_for(ws.recv(), timeout=3)
+        raise AssertionError("rebound WebSocket was accepted!")
+    except (websockets.exceptions.ConnectionClosed, websockets.exceptions.InvalidStatus):
+        print("ok  rebound WebSocket refused")
+    async with httpx.AsyncClient() as http:
+        r = await http.get(f"http://127.0.0.1:{port}/", headers=evil)
+        assert r.status_code == 400, r.status_code
+        r = await http.get(f"http://127.0.0.1:{port}/api/connections",
+                           headers={**evil, "Authorization": "Bearer " + server.TOKEN})
+        assert r.status_code == 400, r.status_code
+        print("ok  unknown Host header refused")
+        r = await http.get(f"http://localhost:{port}/")
+        csp = r.headers.get("content-security-policy", "")
+        assert r.status_code == 200 and "script-src 'self'" in csp and "frame-ancestors 'none'" in csp, csp
+        print("ok  page served on localhost with a CSP")
+
     # --- import from ssh_config and Ásbrú -----------------------------------
     import tempfile as _tf, yaml as _yaml
     keyfile = _tf.mktemp(suffix=".pem")
