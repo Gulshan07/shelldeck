@@ -4,6 +4,15 @@ Notable changes per release. Dates are release dates.
 
 ## Unreleased
 
+**Ask (in progress, not yet in the interface)**
+- `deploy/`: a forced-command wrapper and install guide for a read-only
+  `shelldeck-logs` SSH user that can run only `journalctl` or `tail` on listed
+  units and files.
+- `shelldeck/insights/`: fetch logs as that user with its own key (never the
+  vault, agent or `~/.ssh/config`), parse journald and Tomcat logs into one
+  event shape, mask secrets and obvious personal data, and group repeated
+  errors.
+
 **Security**
 - The local server now answers only to `127.0.0.1` and `localhost` in the Host
   header. A website that re-points its own name at your machine (DNS rebinding)

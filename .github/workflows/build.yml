@@ -34,6 +34,7 @@ jobs:
           python test_raw.py
           python test_sudokey.py
           python test_live.py
+          python test_insights.py
       # test_ui.py needs a browser; it skips itself when Chrome is absent.
       - name: Browser suite
         run: python test_ui.py
