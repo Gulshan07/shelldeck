@@ -117,6 +117,10 @@ async def main():
             fh.write(b"x" * (i + 1))
 
     async with Chrome() as c:
+        # record CSP violations from the first byte, so a blocked script or style fails the run
+        await c.call("Page.addScriptToEvaluateOnNewDocument", source=(
+            'window.__csp = []; document.addEventListener("securitypolicyviolation",'
+            ' (e) => __csp.push(e.violatedDirective + " " + e.blockedURI))'))
         await c.call("Page.navigate", url=f"http://127.0.0.1:{port}/#{server.TOKEN}")
         await asyncio.sleep(2)
 
@@ -529,6 +533,10 @@ async def main():
             f"page grew to {m['doc']}px for a {m['win']}px window: the listing is not contained"
         assert m["scrollable"], "the file list does not scroll, so the tail is unreachable"
         print(f"ok  {rows} files scroll inside the pane, page stays at {m['doc']}px")
+
+        violations = await c.js("JSON.stringify(window.__csp)")
+        assert violations == "[]", "CSP blocked something: " + violations
+        print("ok  no CSP violations in the whole run")
 
     print("\nui passed")
 

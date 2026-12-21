@@ -14,6 +14,8 @@ from pathlib import Path
 
 import asyncssh
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
@@ -1149,8 +1151,13 @@ async def sftp_ws(ws):
 # --- app -----------------------------------------------------------------
 
 
+# Inline style attributes stay allowed: xterm.js and the markup use them. Scripts do not.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+
+
 async def index(request):
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers={"Content-Security-Policy": CSP})
 
 
 async def _idle_locker():
@@ -1197,4 +1204,6 @@ app = Starlette(
         Mount("/static", StaticFiles(directory=STATIC)),
     ],
     lifespan=lifespan,
+    # DNS rebinding makes Origin and Host agree on the attacker's name; only this stops it.
+    middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])],
 )
