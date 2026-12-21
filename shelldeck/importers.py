@@ -175,6 +175,12 @@ def to_bundle(connections) -> dict:
     }
 
 
+RUNS = (("local_before", "local command before connecting"),
+        ("local_after", "local command after disconnecting"),
+        ("remote_command", "command typed on the server"),
+        ("autorun_macro", "macro run on connect"))
+
+
 def from_bundle(data: dict) -> tuple[list, list]:
     """Read a bundle produced by to_bundle(). Jump hosts are linked by name."""
     # "eazyconnector_export" is the pre-0.1.0 spelling of the same field.
@@ -190,20 +196,28 @@ def from_bundle(data: dict) -> tuple[list, list]:
             warnings.append("skipped an entry with no name")
             continue
         kf = (r.get("key_path") or "").strip() or None
+        # A bundle is someone else's file: anything in it that would run a command
+        # here or on a server, or open a reverse tunnel into this laptop, is dropped
+        # and named, so the user can re-add what they trust by hand.
+        forwards = [str(f) for f in (r.get("forwards") or [])]
+        dropped = [f"{label} {r[k]!r}" for k, label in RUNS if r.get(k)]
+        dropped += [f"reverse tunnel {f!r}" for f in forwards if f.strip().upper().startswith("R")]
+        if dropped:
+            warnings.append(f"{r['name'].strip()}: not imported, add by hand if you trust it: "
+                            + "; ".join(dropped))
         conns.append({
             "id": _gen(), "name": r["name"].strip(), "group": r.get("group", ""),
             "host": (r.get("host") or "").strip(), "port": int(r.get("port") or 22),
             "user": (r.get("user") or "").strip(),
-            "auth": r.get("auth") or ("key" if kf else "password"),
-            "jump": "", "forwards": [str(f) for f in (r.get("forwards") or [])],
+            "auth": r["auth"] if r.get("auth") in ("key", "password") else ("key" if kf else "password"),
+            "jump": "", "forwards": [f for f in forwards if not f.strip().upper().startswith("R")],
             "proto": r.get("proto") or "ssh",
             "serial_device": r.get("serial_device", ""), "baud": int(r.get("baud") or 115200),
             "keepalive": int(r.get("keepalive") or 30),
-            "local_before": r.get("local_before", ""),
-            "remote_command": r.get("remote_command", ""),
-            "local_after": r.get("local_after", ""), "log": bool(r.get("log")),
+            "local_before": "", "remote_command": "", "local_after": "",
+            "log": bool(r.get("log")),
             "macros": [str(m) for m in (r.get("macros") or [])],
-            "autorun_macro": r.get("autorun_macro", ""),
+            "autorun_macro": "",
             "_keyfile": kf, "_jump_name": (r.get("jump_name") or "").strip(),
         })
 

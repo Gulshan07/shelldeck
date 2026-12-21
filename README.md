@@ -192,7 +192,10 @@ identity files and `ProxyJump` chains are carried over.
 
 **Between Shelldeck installs.** *Export* writes a bundle with the connection
 tree and no secrets. Import it on the other machine and re-enter credentials
-there.
+there. A bundle may come from someone else, so importing one never brings in
+anything that runs: pre- and post-connect commands, the command typed after
+login, the macro run on connect and reverse (`R`) tunnels are left out and
+listed in the preview, for you to add back by hand if you trust them.
 
 ## Security model
 
