@@ -10,7 +10,7 @@ dependencies = ["asyncssh>=2.24.1", "starlette>=0.37", "uvicorn>=0.54.0", "webso
 
 [project.optional-dependencies]
 build = ["pyinstaller>=6"]
-import = ["pyyaml>=6"]
+import = ["pyyaml>=6.0.5"]
 serial = ["pyserial-asyncio>=0.6"]
 # The suites need an HTTP client the app itself does not: starlette's TestClient
 # is built on httpx, and test_live.py drives the real server with it.
